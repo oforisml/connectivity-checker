@@ -1,0 +1,83 @@
+#!/bin/bash
+
+# Default values
+TARGET=8.8.8.8
+COUNT=1
+INTERVAL=5
+
+# Determine log directory based on user privileges
+if [ "$EUID" -eq 0 ] || [ -n "$SYSTEMD_EXEC_PID" ]; then
+    # Running as root - use system log directory
+    LOG_DIR="/var/log/connectivity-checker"
+    LOG_FILE="$LOG_DIR/connectivity.log"
+else
+    # Running as regular user - use home directory
+    LOG_DIR="$HOME/.connectivity-checker"
+    LOG_FILE="$LOG_DIR/connectivity.log"
+fi
+
+
+
+# Help function
+show_help(){
+    echo "Usage: $0 [options] "
+    echo "      -t <target>     ping target ip address(ie. 8.8.8.8)"
+    echo "      -l <log file>   the file to hold the ping results(eg. connectivity.log)"
+    echo "      -c <count>      the number of times to be rerun"
+    echo "      -i <interval>   the interval between each iteration"
+    echo "      -h <help>       show usage help"
+}
+
+while getopts "t:l:c:i:h:" option; do
+    case $option in
+        t) TARGET=$OPTARG ;;
+        l) LOG_FILE=$OPTARG
+           LOG_DIR=$(dirname "$LOG_FILE") ;;
+        c) COUNT=$OPTARG ;;
+        i) INTERVAL=$OPTARG ;;
+        h) show_help; exit 0 ;;
+        *) show_help; exit 1 ;;
+    esac
+done
+
+
+# Create log directory if it doesn't exist
+mkdir -p "$LOG_DIR"
+
+if [ $? -ne 0 ]; then
+    echo "Error: Cannot create log directory $LOG_DIR" >&2
+    exit 1
+fi
+
+# Ensure we have write permissions to the log directory
+if [ ! -w "$LOG_DIR" ]; then
+    echo "Error: No write permission for log directory $LOG_DIR" >&2
+    exit 1
+fi
+
+
+
+## LOG header
+echo "--------------------------------------------------" >> "$LOG_FILE"
+echo "        Starting Starting Connectivity Test       |" >> "$LOG_FILE"
+echo "--------------------------------------------------" >> "$LOG_FILE"
+echo "Target:       $TARGET"                   >> "$LOG_FILE"
+echo "Started At:   $(date)"                   >> "$LOG_FILE"
+
+
+while true; do 
+    TIMESTAMP=$(date +"%Y-%m-%d  %H:%M:%s")
+
+    if ping -c "$COUNT" "$TARGET" > /dev/null 2>&1; then
+        STATUS="SUCCESS"
+    else 
+        STATUS="FAILURE"
+    fi
+
+    echo "[$TIMESTAMP] Ping to $TARGET: $STATUS" | tee -a "$LOG_FILE"
+    sleep $INTERVAL
+done
+
+echo "" >> $LOG_FILE
+echo "" >> $LOG_FILE
+echo "" >> $LOG_FILE

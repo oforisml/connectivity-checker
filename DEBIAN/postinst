@@ -1,0 +1,49 @@
+#!/bin/bash
+
+# Create dedicated user and group for the service
+if ! getent group connectivity-checker >/dev/null; then
+    groupadd --system connectivity-checker
+fi
+
+if ! getent passwd connectivity-checker >/dev/null; then
+    useradd --system --no-create-home -g connectivity-checker connectivity-checker
+fi
+
+
+# Create the default directory for root logs
+mkdir -p  /var/log/connectivity-checker
+chown connectivity-checker:connectivity-checker /var/log/connectivity-checker
+chmod 755 /var/log/connectivity-checker
+
+
+# Set up log rotation
+cat > /etc/logrotate.d/connectivity-checker << 'LOGROTATE'
+/var/log/connectivity-checker/connectivity.log {
+    daily
+    missingok
+    rotate 7
+    compress
+    delaycompress
+    notifempty
+    create 644 root root
+}
+LOGROTATE
+
+
+# Reload systemd and enable service
+systemctl daemon-reload
+systemctl enable connectivity-checker.service
+
+
+echo "--------------------------------------"
+echo "Connectivity logger installed successfully!"
+echo "Run 'connectivity-checker' to start monitoring."
+echo ""
+echo ""
+
+
+echo "SystemD stuff"
+echo "--------------------------------------"
+echo "Connectivity checker installed successfully!"
+echo "To start the service: systemctl start connectivity-checker.service"
+echo "To view logs: journalctl -u connectivity-checker.service"

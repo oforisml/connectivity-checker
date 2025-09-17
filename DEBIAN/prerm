@@ -1,0 +1,18 @@
+#!/bin/bash
+
+# Stop the service before removal
+if systemctl is-active --quiet connectivity-checker.service; then
+    systemctl stop connectivity-checker.service
+fi
+
+# Disable the service
+systemctl disable connectivity-checker.service
+
+# Remove the user and group (if no other packages use them)
+if getent passwd connectivity-checker >/dev/null; then
+    userdel connectivity-checker 2>/dev/null || true
+fi
+
+if getent group connectivity-checker >/dev/null; then
+    groupdel connectivity-checker 2>/dev/null || true
+fi

@@ -1,0 +1,11 @@
+Package: connectivity-checker
+Version: 1.0.0
+Section: utils
+Priority: optional
+Architecture: all
+Depends: bash, coreutils, iputils-ping
+Maintainer: Samuel Ofori <oforisml@gmail.com>
+Description: A connectivity testing tool with logging 
+ This tool continuously tests connectivity to a specified target
+ using ping and logs the results with timestamps for later analysis.
+
